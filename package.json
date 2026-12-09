@@ -1,0 +1,36 @@
+{
+  "name": "rayo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Site e app da Rayo, org de Fortnite.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:teste": "vite build --mode teste --outDir dist-teste",
+    "preview": "vite preview",
+    "test": "TZ=America/Sao_Paulo vitest run tests/unit",
+    "local": "node tests/local/servidor.mjs",
+    "e2e": "node tests/e2e.cjs"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/saira-semi-condensed": "^5.3.1",
+    "@supabase/supabase-js": "^2.120.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "pg": "^8.23.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-window": "^7.4.1"
+  }
+}

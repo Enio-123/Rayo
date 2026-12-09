@@ -1,0 +1,8 @@
+[
+  { "email": "dono@teste.rayo",  "senha": "teste-rayo-1", "id": "00000000-0000-4000-8000-000000000001", "meta": { "full_name": "dono_teste", "custom_claims": { "global_name": "Dono Teste" } } },
+  { "email": "staff@teste.rayo", "senha": "teste-rayo-2", "id": "00000000-0000-4000-8000-000000000002", "meta": { "full_name": "staff_teste", "custom_claims": { "global_name": "Staff Teste" } } },
+  { "email": "ana@teste.rayo",   "senha": "teste-rayo-3", "id": "00000000-0000-4000-8000-000000000003", "meta": { "full_name": "ana_teste" } },
+  { "email": "bia@teste.rayo",   "senha": "teste-rayo-4", "id": "00000000-0000-4000-8000-000000000004", "meta": { "full_name": "bia_teste" } },
+  { "email": "caio@teste.rayo",  "senha": "teste-rayo-5", "id": "00000000-0000-4000-8000-000000000005", "meta": { "full_name": "caio_teste" } },
+  { "email": "novo@teste.rayo",  "senha": "teste-rayo-6", "id": "00000000-0000-4000-8000-000000000006", "meta": { "full_name": "novo_teste" } }
+]

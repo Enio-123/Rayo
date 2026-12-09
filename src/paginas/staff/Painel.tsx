@@ -1,0 +1,41 @@
+import { useSearchParams } from 'react-router-dom';
+import { Segmento } from '../../ui/comum';
+import { Resultados } from './Resultados';
+import { MembrosStaff } from './MembrosStaff';
+import { AvisosStaff } from './AvisosStaff';
+import { ConquistasStaff } from './ConquistasStaff';
+import { LineupsStaff } from './LineupsStaff';
+import { RegrasPr } from './RegrasPr';
+
+type Aba = 'resultados' | 'membros' | 'avisos' | 'conquistas' | 'lineups' | 'pr';
+
+const ABAS: { valor: Aba; texto: string }[] = [
+  { valor: 'resultados', texto: 'Resultados' },
+  { valor: 'membros', texto: 'Membros' },
+  { valor: 'avisos', texto: 'Avisos' },
+  { valor: 'conquistas', texto: 'Conquistas' },
+  { valor: 'lineups', texto: 'Line-ups' },
+  { valor: 'pr', texto: 'PR Rayo' },
+];
+
+export function Painel() {
+  const [params, setParams] = useSearchParams();
+  const aba = (ABAS.find((a) => a.valor === params.get('aba'))?.valor ?? 'resultados') as Aba;
+  return (
+    <div className="pagina">
+      <div className="cabecalho">
+        <div>
+          <h1>Painel da staff</h1>
+          <p>Confirme resultados, libere membros e ajuste as regras do PR Rayo.</p>
+        </div>
+      </div>
+      <Segmento<Aba> rotulo="Seção do painel" opcoes={ABAS} valor={aba} aoMudar={(v) => setParams({ aba: v })} />
+      {aba === 'resultados' && <Resultados />}
+      {aba === 'membros' && <MembrosStaff />}
+      {aba === 'avisos' && <AvisosStaff />}
+      {aba === 'conquistas' && <ConquistasStaff />}
+      {aba === 'lineups' && <LineupsStaff />}
+      {aba === 'pr' && <RegrasPr />}
+    </div>
+  );
+}

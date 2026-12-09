@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-teste
+*.local
+.env*
+!.env.teste
+!.env.example
+tests/local/.armazenamento
+tests/saida
