@@ -119,6 +119,7 @@ export function Segmento<T extends string>({
   rotulo,
   largo,
   vermelho,
+  grade,
 }: {
   opcoes: { valor: T; texto: string }[];
   valor: T | null;
@@ -126,9 +127,11 @@ export function Segmento<T extends string>({
   rotulo: string;
   largo?: boolean;
   vermelho?: boolean;
+  /** No celular, quebra em 3 colunas em vez de esconder opções na rolagem. */
+  grade?: boolean;
 }) {
   return (
-    <div className={`segmento${largo ? ' segmento-largo' : ''}${vermelho ? ' vermelho' : ''}`} role="group" aria-label={rotulo}>
+    <div className={`segmento${largo ? ' segmento-largo' : ''}${vermelho ? ' vermelho' : ''}${grade ? ' segmento-grade' : ''}`} role="group" aria-label={rotulo}>
       {opcoes.map((o) => (
         <button key={o.valor} type="button" aria-pressed={valor === o.valor} onClick={() => aoMudar(o.valor)}>
           {o.texto}

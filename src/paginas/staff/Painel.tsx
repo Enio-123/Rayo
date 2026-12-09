@@ -29,7 +29,7 @@ export function Painel() {
           <p>Confirme resultados, libere membros e ajuste as regras do PR Rayo.</p>
         </div>
       </div>
-      <Segmento<Aba> rotulo="Seção do painel" opcoes={ABAS} valor={aba} aoMudar={(v) => setParams({ aba: v })} />
+      <Segmento<Aba> rotulo="Seção do painel" opcoes={ABAS} valor={aba} aoMudar={(v) => setParams({ aba: v })} grade />
       {aba === 'resultados' && <Resultados />}
       {aba === 'membros' && <MembrosStaff />}
       {aba === 'avisos' && <AvisosStaff />}

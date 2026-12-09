@@ -14,7 +14,9 @@ const SAIDA = path.join(__dirname, 'saida');
 const CONTAS = require('./local/contas.json');
 const CODIGO_DONO = 'RAYO-LOCAL-2026';
 
-const CELULAR = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true };
+// ENTREGA=1 tira também fotos da tela do celular em alta (2x) pra mostrar o app.
+const ENTREGA = process.env.ENTREGA === '1';
+const CELULAR = { viewport: { width: 390, height: 844 }, deviceScaleFactor: ENTREGA ? 2 : 1, isMobile: true, hasTouch: true };
 const PC = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
 
 const erros = [];
@@ -65,6 +67,25 @@ async function abrir(page, rota) {
 async function foto(page, nome, inteira = true) {
   await page.waitForTimeout(250);
   await page.screenshot({ path: path.join(SAIDA, `${nome}.png`), fullPage: inteira });
+}
+
+async function fotoEntrega(page, nome) {
+  if (!ENTREGA) return;
+  await page.getByRole('status').locator('.toast').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {});
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  fs.mkdirSync(path.join(SAIDA, 'entrega'), { recursive: true });
+  await page.screenshot({ path: path.join(SAIDA, 'entrega', `${nome}.png`) });
+}
+
+/** Imagem 16:9 que faz o papel do print do placar nos testes. */
+async function imagemDePrint() {
+  const ctx = await navegador.newContext({ viewport: { width: 1280, height: 720 } });
+  const pg = await ctx.newPage();
+  await pg.setContent(`<body style="margin:0;background:#15151a;color:#9a9aa5;font:600 44px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:720px">Print do placar final (imagem de teste)</body>`);
+  const buf = await pg.screenshot();
+  await ctx.close();
+  return buf;
 }
 
 async function toast(page, texto) {
@@ -296,6 +317,7 @@ passo('Ana vê o dia na tela Hoje com o aviso', async () => {
   await P.ana.getByRole('heading', { name: 'Próximo compromisso' }).waitFor();
   await P.ana.getByText('Cup hoje: todo mundo no Discord 15 minutos antes.').waitFor();
   await foto(P.ana, '09-hoje-celular');
+  await fotoEntrega(P.ana, '2-hoje');
 });
 
 passo('Ana monta o trio, lança 2 quedas, define o corte e anexa o print', async () => {
@@ -326,13 +348,14 @@ passo('Ana monta o trio, lança 2 quedas, define o corte e anexa o print', async
   await P.ana.getByRole('button', { name: 'Salvar', exact: true }).click();
   await P.ana.getByText('pro corte de 150', { exact: false }).waitFor();
 
-  // O "print" é uma foto da tela do ranking (qualquer imagem serve pro teste).
-  const imagem = await P.vis.screenshot();
+  // O "print" do teste é uma imagem 16:9 gerada aqui (qualquer imagem serve).
+  const imagem = await imagemDePrint();
   await P.ana.locator('input[type=file]').setInputFiles({ name: 'placar.png', mimeType: 'image/png', buffer: imagem });
   await toast(P.ana, 'Print anexado.');
   await P.ana.getByRole('region', { name: 'Print do placar final' }).locator('img').waitFor();
   await P.ana.getByRole('button', { name: 'Trocar print' }).waitFor();
   await foto(P.ana, '10-dia-de-cup-celular');
+  await fotoEntrega(P.ana, '3-dia-de-cup');
 });
 
 passo('Ana envia; Bia vê a equipe travada esperando a staff', async () => {
@@ -354,6 +377,11 @@ passo('staff confere o print e confirma o resultado (computador)', async () => {
   await cartao.locator('img').first().waitFor();
   await cartao.getByText('0 → 32').waitFor();
   await foto(P.staff, '11-staff-resultados-pc');
+  if (ENTREGA) {
+    await abrir(P.dono, '/staff');
+    await P.dono.getByRole('article', { name: 'Resultado de Rayo Faísca' }).locator('img').first().waitFor();
+    await fotoEntrega(P.dono, '4-staff');
+  }
   await cartao.getByRole('button', { name: 'Confirmar e aplicar PR' }).click();
   await toast(P.staff, 'Resultado confirmado. PR atualizado.');
   await P.staff.getByRole('region', { name: 'Confirmados recentemente' }).getByText('Rayo Faísca').waitFor();
@@ -376,6 +404,10 @@ passo('ranking, início e conquistas mostram o resultado pro público', async ()
   await abrir(P.vis, '/');
   await P.vis.getByRole('region', { name: 'Top PR Rayo' }).getByText('Ana').waitFor();
   await foto(P.vis, '15-inicio-celular');
+  await fotoEntrega(P.vis, '1-inicio');
+  await abrir(P.vis, '/ranking');
+  await P.vis.getByText('Ana').first().waitFor();
+  await fotoEntrega(P.vis, '5-ranking');
   // O que o público não vê: nick da Epic e membro pendente.
   await ausente(P.vis.getByText('Novato'), 'visitante vê membro pendente');
 });

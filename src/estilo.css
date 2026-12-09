@@ -617,6 +617,18 @@ a.linha:hover {
   width: 100%;
 }
 
+@media (max-width: 639px) {
+  .segmento-grade {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+
+  .segmento-grade button {
+    padding: 0 6px;
+  }
+}
+
 .chips {
   display: flex;
   gap: 8px;
