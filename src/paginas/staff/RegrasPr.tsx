@@ -159,7 +159,7 @@ function Temporada() {
     e.preventDefault();
     setErro(null);
     if (nome.trim().length < 2) return setErro('Dê um nome pra temporada nova.');
-    if (!window.confirm(`Fechar ${atual?.nome ?? 'a temporada atual'} e começar ${nome.trim()}? O top 3 vai pro hall da fama e todo mundo volta pra metade do PR. Não dá pra desfazer.`)) return;
+    if (!window.confirm(`Fechar ${atual?.nome ?? 'a temporada atual'} e começar ${nome.trim()}? O top 3 vai pro hall da fama, o maior Elo do x1 vira campeão x1 da temporada e todo mundo volta pra metade do PR. Não dá pra desfazer.`)) return;
     try {
       await novaTemporada(nome.trim());
       setNome('');

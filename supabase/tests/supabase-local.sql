@@ -20,6 +20,12 @@ end $$;
 grant usage on schema public, auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
+-- Como no Supabase: tabelas, sequências e funções novas no schema public já nascem liberadas pra API.
+-- As migrações precisam fechar o que não é público (RLS, revoke).
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+
 -- Storage: só o que as políticas da Rayo usam.
 create schema if not exists storage;
 create table if not exists storage.buckets (

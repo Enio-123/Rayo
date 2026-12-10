@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { listarConquistas, listarEventosPorIds, listarHall, listarResultadosPublicos, listarTemporadas } from '../../lib/api';
+import { listarCampeoesX1, listarConquistas, listarEventosPorIds, listarHall, listarResultadosPublicos, listarTemporadas } from '../../lib/api';
 import { useBase } from '../../lib/base';
 import { fmtDataCurta } from '../../lib/datas';
 import { nomeDe } from '../../lib/pr';
@@ -11,11 +11,11 @@ export function Conquistas() {
   const { lineupPorId, membroPorId } = useBase();
   const conquistas = useCarga(() => listarConquistas(), []);
   const hall = useCarga(async () => {
-    const [h, t] = await Promise.all([listarHall(), listarTemporadas()]);
+    const [h, t, c] = await Promise.all([listarHall(), listarTemporadas(), listarCampeoesX1(true)]);
     return t
       .filter((x) => x.fim)
-      .map((x) => ({ temporada: x, top: h.filter((y) => y.temporada_id === x.id) }))
-      .filter((x) => x.top.length > 0);
+      .map((x) => ({ temporada: x, top: h.filter((y) => y.temporada_id === x.id), x1: c.find((y) => y.temporada_id === x.id) ?? null }))
+      .filter((x) => x.top.length > 0 || x.x1);
   }, []);
   const resultados = useCarga(async () => {
     const equipes = await listarResultadosPublicos(12);
@@ -28,7 +28,7 @@ export function Conquistas() {
       <div className="cabecalho">
         <div>
           <h1>Conquistas</h1>
-          <p>Resultados da Rayo, hall da fama do PR Rayo e as cups confirmadas pela staff.</p>
+          <p>Resultados da Rayo, hall da fama do PR Rayo e do x1, e as cups confirmadas pela staff.</p>
         </div>
       </div>
 
@@ -109,7 +109,7 @@ export function Conquistas() {
           {hall.carregando ? (
             <Carregando linhas={2} />
           ) : hall.dados && hall.dados.length > 0 ? (
-            hall.dados.map(({ temporada, top }) => (
+            hall.dados.map(({ temporada, top, x1 }) => (
               <div key={temporada.id} className="cartao pilha">
                 <div className="rotulo">{temporada.nome}</div>
                 {top.map((h) => (
@@ -121,10 +121,17 @@ export function Conquistas() {
                     <span className="numero">{h.pr} PR</span>
                   </div>
                 ))}
+                {x1 && top.length > 0 && <div className="divisor" />}
+                {x1 && (
+                  <div className="fila entre">
+                    <span>{x1.nick}</span>
+                    <span className="selo selo-vermelho">Campeão x1</span>
+                  </div>
+                )}
               </div>
             ))
           ) : (
-            <Vazio titulo="Hall da fama vazio" texto="No fim de cada temporada, o top 3 do PR Rayo entra aqui." />
+            <Vazio titulo="Hall da fama vazio" texto="No fim de cada temporada, o top 3 do PR Rayo e o campeão do x1 entram aqui." />
           )}
         </section>
       </div>

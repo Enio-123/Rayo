@@ -54,6 +54,7 @@ export function Perfil() {
           <CartaoInstalar />
           <div className="lista">
             <Link className="linha" to="/inicio">Página inicial da Rayo</Link>
+            {ativo && <Link className="linha" to="/x1">Ranking x1 e desafios</Link>}
             <Link className="linha" to="/lineups">Line-ups</Link>
             <Link className="linha" to="/conquistas">Conquistas e hall da fama</Link>
           </div>
@@ -198,6 +199,11 @@ function Historico() {
 
   const descricao = (m: Movimento) => {
     const d = (m.detalhe ?? {}) as Record<string, unknown>;
+    if (d.x1) {
+      if (m.tipo === 'estorno') return 'x1 estornado pela staff';
+      const res = d.resultado === 'vitoria' ? 'vitória' : 'derrota';
+      return d.wo ? `x1 contra ${d.adversario}: ${res} por W.O.` : `x1 contra ${d.adversario}: ${res} ${d.placar ?? ''}`.trim();
+    }
     const cup = m.equipe_id ? dados.dados?.titulos.get(m.equipe_id) ?? 'Cup' : '';
     if (m.tipo === 'partida') return `${cup} · queda ${d.queda} · ${d.colocacao}º, ${d.elims} ${d.elims === 1 ? 'kill' : 'kills'}`;
     if (m.tipo === 'estorno') return `${cup} · estornado pela staff`;
@@ -213,7 +219,7 @@ function Historico() {
       ) : dados.erro ? (
         <CaixaErro mensagem={dados.erro} tentar={() => void dados.recarregar()} />
       ) : movs.length === 0 ? (
-        <Vazio titulo="Sem partidas contadas" texto="Seu PR muda quando a staff confirma uma cup que você jogou." />
+        <Vazio titulo="Sem partidas contadas" texto="Seu PR muda quando a staff confirma uma cup que você jogou ou lança um x1 seu." />
       ) : (
         <>
           <div className="cartao">

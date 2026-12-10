@@ -148,7 +148,8 @@ async function prNaLista(page, nick) {
 }
 
 function igual(atual, esperado, oque) {
-  if (atual !== esperado) throw new Error(`${oque}: esperado ${JSON.stringify(esperado)}, veio ${JSON.stringify(atual)}`);
+  // Compara pelo JSON pra servir também pra listas.
+  if (JSON.stringify(atual) !== JSON.stringify(esperado)) throw new Error(`${oque}: esperado ${JSON.stringify(esperado)}, veio ${JSON.stringify(atual)}`);
 }
 
 // ------------------------------------------------------------ passos
@@ -437,6 +438,215 @@ passo('telas grandes no computador (dono)', async () => {
   await abrir(P.donoPc, '/staff?aba=pr');
   await P.donoPc.getByRole('heading', { name: 'Temporada' }).first().waitFor();
   await foto(P.donoPc, '20-regras-pr-pc');
+});
+
+// ------------------------------------------------------------ x1 com Elo
+
+passo('x1: visitante vê o ranking x1 vazio e as regras', async () => {
+  await abrir(P.vis, '/x1');
+  await P.vis.getByRole('heading', { level: 1, name: 'Ranking x1' }).waitFor();
+  await P.vis.getByText('Ninguém jogou x1 ainda').waitFor();
+  await P.vis.getByRole('region', { name: 'Como funciona' }).getByText('W.O. conta como derrota', { exact: false }).waitFor();
+  await P.vis.getByRole('navigation', { name: 'Tipo de ranking' }).getByRole('link', { name: 'PR Rayo' }).click();
+  await P.vis.getByRole('heading', { level: 1, name: 'Ranking PR Rayo' }).waitFor();
+});
+
+passo('x1: Ana desafia a Bia e vê quanto Elo está em jogo', async () => {
+  await abrir(P.ana, '/x1');
+  await P.ana.getByRole('button', { name: 'Desafiar alguém' }).click();
+  await P.ana.getByRole('dialog', { name: 'Desafiar pro x1' }).locator('button.linha', { hasText: 'Bia' }).click();
+  const conf = P.ana.getByRole('dialog', { name: 'Desafiar Bia' });
+  igual(await conf.locator('.placar strong').allInnerTexts(), ['+20', '−20'], 'Elo em jogo (1000 x 1000, calibrando)');
+  await conf.getByRole('button', { name: 'Desafiar', exact: true }).click();
+  await toast(P.ana, 'Desafio enviado. Avise Bia no Discord.');
+  await P.ana.getByRole('article', { name: 'Você desafiou Bia' }).getByRole('button', { name: 'Copiar aviso pro Discord' }).waitFor();
+});
+
+passo('x1: Bia vê o desafio no Hoje e aceita escolhendo o modo; Caio desafia a Ana', async () => {
+  await abrir(P.bia, '/');
+  await P.bia.getByText('Ana te desafiou pro x1.', { exact: false }).click();
+  await P.bia.waitForURL((u) => u.hash.includes('/x1'));
+  const cartao = P.bia.getByRole('article', { name: 'Ana te desafiou' });
+  if (!(await cartao.getByRole('button', { name: 'Escolha o modo pra aceitar' }).isDisabled())) throw new Error('deu pra aceitar sem escolher o modo');
+  await cartao.getByRole('group', { name: 'Modo do x1' }).getByRole('button', { name: 'Box fight' }).click();
+  await cartao.getByRole('button', { name: 'Aceitar: Box fight' }).click();
+  await toast(P.bia, 'Desafio aceito: Box fight. Combinem no Discord.');
+  await P.bia.getByRole('article', { name: 'x1 com Ana' }).getByText('Box fight', { exact: false }).waitFor();
+  await foto(P.bia, '21-x1-desafio-celular');
+  await fotoEntrega(P.bia, '6-x1-desafio');
+
+  await abrir(P.caio, '/x1');
+  await P.caio.getByRole('button', { name: 'Desafiar alguém' }).click();
+  await P.caio.getByRole('dialog', { name: 'Desafiar pro x1' }).locator('button.linha', { hasText: 'Ana' }).click();
+  await P.caio.getByRole('dialog', { name: 'Desafiar Ana' }).getByRole('button', { name: 'Desafiar', exact: true }).click();
+  await toast(P.caio, 'Desafio enviado. Avise Ana no Discord.');
+  // A dupla já tem um desafio aberto: o segundo fica travado.
+  await P.caio.getByRole('button', { name: 'Desafiar alguém' }).click();
+  const lista = P.caio.getByRole('dialog', { name: 'Desafiar pro x1' });
+  await lista.locator('button.linha', { hasText: 'Ana' }).getByText('Desafio aberto').waitFor();
+  await lista.locator('button.linha', { hasText: 'Ana' }).click();
+  await P.caio.getByRole('dialog', { name: 'Desafiar Ana' }).getByText('Vocês já têm um desafio aberto.').waitFor();
+  if (!(await P.caio.getByRole('dialog', { name: 'Desafiar Ana' }).getByRole('button', { name: 'Desafiar', exact: true }).isDisabled())) {
+    throw new Error('deu pra desafiar a mesma dupla duas vezes');
+  }
+  await P.caio.getByRole('dialog', { name: 'Desafiar Ana' }).getByRole('button', { name: 'Fechar' }).click();
+});
+
+passo('x1: staff lança Ana x Bia e aplica o W.O. do Caio (computador)', async () => {
+  await abrir(P.staff, '/staff?aba=x1');
+  const abertos = P.staff.getByRole('region', { name: 'Desafios abertos' });
+  await abertos.getByRole('article', { name: 'Desafio Ana x Bia' }).getByRole('button', { name: 'Lançar resultado' }).click();
+  let folha = P.staff.getByRole('dialog', { name: 'Resultado: Ana x Bia' });
+  await folha.getByRole('group', { name: 'Quem ganhou' }).getByRole('button', { name: 'Ana' }).click();
+  for (let i = 0; i < 3; i++) await folha.getByRole('button', { name: 'Mais uma: Rodadas de quem perdeu' }).click();
+  await folha.getByText('Ana: Elo 1000 → 1020 (+20)').waitFor();
+  await folha.getByText('Bia: Elo 1000 → 980 (−20)').waitFor();
+  await folha.getByRole('button', { name: 'Lançar e aplicar' }).click();
+  await toast(P.staff, 'Resultado lançado. Elo e PR atualizados.');
+
+  await abertos.getByRole('article', { name: 'Desafio Caio x Ana' }).getByRole('button', { name: 'W.O.' }).click();
+  folha = P.staff.getByRole('dialog', { name: 'W.O.: Caio x Ana' });
+  await folha.getByRole('group', { name: 'Quem não jogou' }).getByRole('button', { name: 'Caio' }).click();
+  await folha.getByText('Ana: Elo 1020 → 1039 (+19)').waitFor();
+  await folha.getByRole('button', { name: 'Aplicar W.O.' }).click();
+  await toast(P.staff, 'W.O. aplicado.');
+  await abertos.getByText('Nenhum desafio aberto').waitFor();
+  const lancados = P.staff.getByRole('region', { name: 'x1 lançados recentemente' });
+  await lancados.locator('.linha', { hasText: '7 x 3' }).waitFor();
+  await lancados.locator('.linha', { hasText: 'W.O.' }).waitFor();
+  await foto(P.staff, '22-staff-x1-pc');
+});
+
+passo('x1: membros veem o Elo, o visitante só posição e nick, e o PR andou um pouco', async () => {
+  await abrir(P.ana, '/x1');
+  const ranking = P.ana.getByRole('region', { name: 'Classificação' });
+  igual(await ranking.locator('.linha .linha-titulo').allInnerTexts(), ['Ana', 'Caio', 'Bia'], 'ranking x1 dos membros');
+  igual(await ranking.locator('.linha .numero').allInnerTexts(), ['1039', '981', '980'], 'Elo no ranking x1');
+  await P.ana.locator('.placar').getByText('1039').waitFor();
+  await foto(P.ana, '23-x1-celular');
+  await fotoEntrega(P.ana, '7-x1-ranking');
+
+  await abrir(P.vis, '/x1');
+  const pub = P.vis.getByRole('region', { name: 'Classificação' });
+  igual(await pub.locator('.linha .linha-titulo').allInnerTexts(), ['Ana', 'Caio', 'Bia'], 'ranking x1 público');
+  await ausente(P.vis.getByText('1039'), 'visitante vê o Elo');
+  await ausente(P.vis.getByText('Desafiar alguém'), 'visitante vê o botão de desafiar');
+  await foto(P.vis, '24-x1-publico-celular');
+
+  // Vitória +3, derrota e W.O. −1.
+  await abrir(P.vis, '/ranking');
+  igual(await prNaLista(P.vis, 'Ana'), 38, 'PR da Ana depois de 2 vitórias no x1');
+  igual(await prNaLista(P.vis, 'Bia'), 23, 'PR da Bia depois da derrota');
+  igual(await prNaLista(P.vis, 'Caio'), 19, 'PR do Caio depois do W.O.');
+
+  await abrir(P.ana, '/perfil');
+  await P.ana.getByText('x1 contra Bia: vitória 7 x 3').waitFor();
+  await P.ana.getByText('x1 contra Caio: vitória por W.O.').waitFor();
+});
+
+passo('x1: torneio com inscrição, chave pelo Elo, bye e campeão', async () => {
+  await abrir(P.staff, '/x1');
+  await P.staff.getByRole('button', { name: 'Novo torneio' }).click();
+  const f = P.staff.getByRole('dialog', { name: 'Novo torneio' });
+  await f.getByLabel('Nome do torneio').fill('Copa x1 Relâmpago');
+  await f.getByRole('group', { name: 'Modo do torneio' }).getByRole('button', { name: 'Build fight' }).click();
+  await f.getByRole('button', { name: 'Marcar torneio' }).click();
+  await toast(P.staff, 'Torneio marcado. As inscrições estão abertas.');
+  await P.staff.getByRole('heading', { level: 1, name: 'Copa x1 Relâmpago' }).waitFor();
+  P.urlTorneio = P.staff.url().split('#')[1];
+
+  for (const pg of [P.ana, P.bia]) {
+    await abrir(pg, '/x1');
+    await pg.locator('a.linha', { hasText: 'Copa x1 Relâmpago' }).click();
+    await pg.getByRole('button', { name: 'Me inscrever' }).click();
+    await toast(pg, 'Inscrição feita. Boa sorte!');
+    await pg.getByRole('button', { name: 'Sair do torneio' }).waitFor();
+  }
+
+  await abrir(P.staff, P.urlTorneio);
+  await P.staff.getByLabel('Inscrever membro').selectOption({ label: 'Caio' });
+  await P.staff.getByRole('button', { name: 'Inscrever', exact: true }).click();
+  await toast(P.staff, 'Caio inscrito.');
+  await P.staff.getByRole('heading', { name: 'Inscritos (3)' }).waitFor();
+  await P.staff.getByRole('button', { name: 'Montar chave' }).click();
+  await toast(P.staff, 'Chave montada.');
+
+  // Sementes pelo Elo: Ana (1039) fica sem adversário e passa direto, Caio (981) x Bia (980) na semi.
+  await P.staff.getByRole('article', { name: 'Semifinal, jogo 1', exact: true }).getByText('Sem adversário').waitFor();
+  await P.staff.getByRole('article', { name: 'Final, jogo 1', exact: true }).getByText('Ana').waitFor();
+  const semi = P.staff.getByRole('article', { name: 'Semifinal, jogo 2', exact: true });
+  igual(await semi.locator('.chave-nome').allInnerTexts(), ['Caio', 'Bia'], 'semifinal');
+  await semi.getByRole('button', { name: 'Lançar' }).click();
+  let folha = P.staff.getByRole('dialog', { name: 'Lançar Semifinal' });
+  await folha.getByRole('group', { name: 'Quem ganhou' }).getByRole('button', { name: 'Bia' }).click();
+  await folha.getByRole('button', { name: 'Mais uma: Rodadas de quem perdeu' }).click();
+  await folha.getByRole('button', { name: 'Lançar resultado' }).click();
+  await toast(P.staff, 'Resultado lançado. A chave andou.');
+
+  const final = P.staff.getByRole('article', { name: 'Final, jogo 1', exact: true });
+  igual(await final.locator('.chave-nome').allInnerTexts(), ['Ana', 'Bia'], 'final');
+  await final.getByRole('button', { name: 'Lançar' }).click();
+  folha = P.staff.getByRole('dialog', { name: 'Lançar Final' });
+  await folha.getByRole('group', { name: 'Quem ganhou' }).getByRole('button', { name: 'Ana' }).click();
+  for (let i = 0; i < 2; i++) await folha.getByRole('button', { name: 'Mais uma: Rodadas de quem perdeu' }).click();
+  await folha.getByRole('button', { name: 'Lançar resultado' }).click();
+  await toast(P.staff, 'Resultado lançado. A chave andou.');
+  await P.staff.getByLabel('Campeão do torneio').getByText('Ana').waitFor();
+  igual(await final.locator('.chave-placar').allInnerTexts(), ['3', '2'], 'placar da final');
+
+  await abrir(P.ana, P.urlTorneio);
+  await P.ana.getByLabel('Campeão do torneio').getByText('Ana').waitFor();
+  await ausente(P.ana.getByRole('button', { name: 'Lançar' }), 'jogador vê o botão de lançar da staff');
+  await foto(P.ana, '25-torneio-celular');
+  await fotoEntrega(P.ana, '8-x1-torneio');
+});
+
+passo('x1: staff estorna um x1, o PR volta, o Elo é refeito e o desafio reabre', async () => {
+  await abrir(P.staff, '/staff?aba=x1');
+  const lancados = P.staff.getByRole('region', { name: 'x1 lançados recentemente' });
+  await lancados.locator('.linha', { hasText: '7 x 3' }).getByRole('button', { name: 'Estornar' }).click();
+  const folha = P.staff.getByRole('dialog', { name: 'Estornar x1' });
+  await folha.getByLabel('Motivo').fill('Placar errado no print');
+  await folha.getByRole('button', { name: 'Estornar' }).click();
+  await toast(P.staff, 'x1 estornado. O PR voltou e o Elo foi refeito.');
+  await P.staff.getByRole('region', { name: 'Desafios abertos' }).getByRole('article', { name: 'Desafio Ana x Bia' }).waitFor();
+  await lancados.getByText('Estornado: Placar errado no print').waitFor();
+  if (ENTREGA) {
+    await abrir(P.dono, '/staff?aba=x1');
+    await P.dono.getByRole('region', { name: 'Desafios abertos' }).getByRole('article', { name: 'Desafio Ana x Bia' }).waitFor();
+    await fotoEntrega(P.dono, '9-x1-staff');
+  }
+
+  // Sem o 7 x 3: W.O. (Ana 1020, Caio 980), semi (Bia 1019, Caio 961), final (Ana 1040, Bia 999).
+  await abrir(P.vis, '/x1');
+  igual(await P.vis.getByRole('region', { name: 'Classificação' }).locator('.linha .linha-titulo').allInnerTexts(), ['Ana', 'Bia', 'Caio'], 'ranking x1 depois do estorno');
+  await abrir(P.ana, '/x1');
+  igual(await P.ana.getByRole('region', { name: 'Classificação' }).locator('.linha .numero').allInnerTexts(), ['1040', '999', '961'], 'Elo refeito');
+  // PR: Ana 38 + 3 (final) − 3 (estorno) = 38; Bia 23 + 3 (semi) − 1 (final) + 1 (estorno) = 26; Caio 19 − 1 (semi) = 18.
+  await abrir(P.vis, '/ranking');
+  igual(await prNaLista(P.vis, 'Ana'), 38, 'PR da Ana depois do estorno');
+  igual(await prNaLista(P.vis, 'Bia'), 26, 'PR da Bia depois do estorno');
+  igual(await prNaLista(P.vis, 'Caio'), 18, 'PR do Caio');
+});
+
+passo('x1: staff ajusta as regras e fecha a temporada com campeão x1 no hall', async () => {
+  await abrir(P.staff, '/staff?aba=x1');
+  const form = P.staff.locator('form', { has: P.staff.getByRole('heading', { name: 'Regras do x1' }) });
+  await form.getByLabel('PR na vitória').fill('4');
+  await form.getByLabel('x1 mínimos pra campeão').fill('2');
+  await form.getByRole('button', { name: 'Salvar regras do x1' }).click();
+  await toast(P.staff, 'Regras do x1 salvas.');
+  await abrir(P.vis, '/x1');
+  await P.vis.getByRole('region', { name: 'Como funciona' }).getByText('+4').waitFor();
+
+  await abrir(P.staff, '/staff?aba=pr');
+  await P.staff.getByLabel('Nome da temporada nova').fill('Temporada 2');
+  await P.staff.getByRole('button', { name: 'Começar temporada nova' }).click();
+  await toast(P.staff, 'Temporada nova começou.');
+  await abrir(P.vis, '/conquistas');
+  const hall = P.vis.getByRole('region', { name: 'Hall da fama' });
+  await hall.locator('.fila', { hasText: 'Campeão x1' }).getByText('Ana').waitFor();
+  await foto(P.vis, '26-hall-x1-celular');
 });
 
 // ------------------------------------------------------------ execução

@@ -1,7 +1,8 @@
 import { BUCKET_PRINTS, supabase } from './supabase';
 import type {
-  Aviso, Conquista, Elim, Equipe, EquipeMembro, EstadoPr, Evento, HallFama, Lineup, Membro, Movimento,
-  PrConfig, Presenca, Queda, StatusPresenca, Temporada,
+  Aviso, Conquista, Elim, Equipe, EquipeMembro, EstadoPr, Evento, HallFama, Lineup, Membro, ModoX1, Movimento,
+  PrConfig, Presenca, Queda, StatusPresenca, Temporada, X1Campeao, X1Config, X1Desafio, X1Elo, X1Partida,
+  X1PosicaoPublica, X1Torneio, X1TorneioJogador, X1TorneioJogo,
 } from './tipos';
 
 // Colunas que o público (sem login) pode ler. Quem entrou recebe as mesmas nas listas gerais.
@@ -317,4 +318,121 @@ export async function minhasEquipes(membroId: string): Promise<string[]> {
 
 export async function movimentosDaEquipe(equipeId: string): Promise<Movimento[]> {
   return ok(await supabase.from('pr_movimentos').select('*').eq('equipe_id', equipeId).order('id')) as Movimento[];
+}
+
+// ------------------------------------------------------------ x1
+
+const COLS_X1_CONFIG = 'elo_inicial,k_calibracao,k_normal,jogos_calibracao,prazo_horas,intervalo_dias,max_abertos,pr_vitoria,pr_derrota,minimo_temporada';
+
+export async function carregarX1Config(): Promise<X1Config | null> {
+  return (ok(await supabase.from('x1_config').select(COLS_X1_CONFIG).maybeSingle()) as X1Config | null) ?? null;
+}
+
+export async function salvarX1Config(cfg: X1Config) {
+  ok(await supabase.rpc('x1_salvar_config', { p_config: cfg }));
+}
+
+/** Ranking que o público vê: só posição e nick. */
+export async function rankingX1Publico(): Promise<X1PosicaoPublica[]> {
+  return ok(await supabase.rpc('x1_ranking_publico')) as X1PosicaoPublica[];
+}
+
+export async function listarElos(): Promise<X1Elo[]> {
+  return ok(await supabase.from('x1_elo').select('membro_id,elo,jogos,vitorias,derrotas')) as X1Elo[];
+}
+
+export async function buscarMeuElo(membroId: string): Promise<X1Elo | null> {
+  return (ok(await supabase.from('x1_elo').select('membro_id,elo,jogos,vitorias,derrotas').eq('membro_id', membroId).maybeSingle()) as X1Elo | null) ?? null;
+}
+
+export async function listarDesafiosAbertos(): Promise<X1Desafio[]> {
+  return ok(await supabase.from('x1_desafios').select('*').in('status', ['pendente', 'aceito']).order('prazo')) as X1Desafio[];
+}
+
+export async function listarPartidasX1(opcoes: { limite?: number; comEstornadas?: boolean; jogos?: string[] } = {}): Promise<X1Partida[]> {
+  let q = supabase.from('x1_partidas').select('*');
+  if (!opcoes.comEstornadas) q = q.is('estornado_em', null);
+  if (opcoes.jogos) {
+    if (opcoes.jogos.length === 0) return [];
+    q = q.in('torneio_jogo_id', opcoes.jogos);
+  }
+  q = q.order('ordem', { ascending: false });
+  if (opcoes.limite) q = q.limit(opcoes.limite);
+  return ok(await q) as X1Partida[];
+}
+
+export async function desafiar(membroId: string): Promise<string> {
+  return ok(await supabase.rpc('x1_desafiar', { p_desafiado: membroId })) as string;
+}
+
+export async function aceitarDesafio(id: string, modo: ModoX1) {
+  ok(await supabase.rpc('x1_aceitar', { p_desafio: id, p_modo: modo }));
+}
+
+export async function cancelarDesafio(id: string) {
+  ok(await supabase.rpc('x1_cancelar', { p_desafio: id }));
+}
+
+export async function lancarResultadoX1(desafio: string, vencedor: string, placarV: number, placarP: number, modo: ModoX1 | null) {
+  ok(await supabase.rpc('x1_lancar_resultado', { p_desafio: desafio, p_vencedor: vencedor, p_placar_v: placarV, p_placar_p: placarP, p_modo: modo }));
+}
+
+export async function aplicarWo(desafio: string, ausente: string) {
+  ok(await supabase.rpc('x1_aplicar_wo', { p_desafio: desafio, p_ausente: ausente }));
+}
+
+export async function estornarX1(partida: string, motivo: string) {
+  ok(await supabase.rpc('x1_estornar', { p_partida: partida, p_motivo: motivo }));
+}
+
+export async function listarTorneios(): Promise<X1Torneio[]> {
+  return ok(await supabase.from('x1_torneios').select('id,nome,modo,primeiro_a,inicio,status,campeao,criado_em').order('inicio', { ascending: false }).limit(30)) as X1Torneio[];
+}
+
+export interface TorneioCompleto {
+  torneio: X1Torneio;
+  jogadores: X1TorneioJogador[];
+  jogos: X1TorneioJogo[];
+  partidas: X1Partida[];
+}
+
+export async function buscarTorneio(id: string): Promise<TorneioCompleto | null> {
+  const t = ok(await supabase.from('x1_torneios').select('id,nome,modo,primeiro_a,inicio,status,campeao,criado_em').eq('id', id).maybeSingle()) as X1Torneio | null;
+  if (!t) return null;
+  const [j, g] = await Promise.all([
+    supabase.from('x1_torneio_jogadores').select('torneio_id,membro_id,semente').eq('torneio_id', id),
+    supabase.from('x1_torneio_jogos').select('id,torneio_id,rodada,posicao,jogador_a,jogador_b,vencedor,bye').eq('torneio_id', id).order('rodada').order('posicao'),
+  ]);
+  const jogos = ok(g) as X1TorneioJogo[];
+  const partidas = await listarPartidasX1({ jogos: jogos.map((x) => x.id) });
+  return { torneio: t, jogadores: ok(j) as X1TorneioJogador[], jogos, partidas };
+}
+
+export async function criarTorneio(nome: string, modo: ModoX1, primeiroA: number, inicio: string): Promise<string> {
+  return ok(await supabase.rpc('x1_criar_torneio', { p_nome: nome, p_modo: modo, p_primeiro_a: primeiroA, p_inicio: inicio })) as string;
+}
+
+export async function inscricaoTorneio(torneio: string, membro: string, dentro: boolean) {
+  ok(await supabase.rpc('x1_inscricao', { p_torneio: torneio, p_membro: membro, p_dentro: dentro }));
+}
+
+export async function gerarChave(torneio: string) {
+  ok(await supabase.rpc('x1_gerar_chave', { p_torneio: torneio }));
+}
+
+export async function desfazerChave(torneio: string) {
+  ok(await supabase.rpc('x1_desfazer_chave', { p_torneio: torneio }));
+}
+
+export async function resultadoTorneio(jogo: string, vencedor: string, placarV: number | null, placarP: number | null, wo: boolean) {
+  ok(await supabase.rpc('x1_resultado_torneio', { p_jogo: jogo, p_vencedor: vencedor, p_placar_v: placarV, p_placar_p: placarP, p_wo: wo }));
+}
+
+export async function apagarTorneio(torneio: string) {
+  ok(await supabase.rpc('x1_apagar_torneio', { p_torneio: torneio }));
+}
+
+/** Campeões x1 das temporadas. O público lê só a temporada e o nick. */
+export async function listarCampeoesX1(publico: boolean): Promise<X1Campeao[]> {
+  return ok(await supabase.from('x1_campeoes').select(publico ? 'temporada_id,nick' : 'temporada_id,nick,elo,jogos,membro_id')) as X1Campeao[];
 }
