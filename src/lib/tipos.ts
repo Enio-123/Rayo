@@ -126,6 +126,7 @@ export interface Movimento {
   divisao_depois: number;
   detalhe: Record<string, unknown> | null;
   criado_em: string;
+  x1_partida_id?: string | null;
 }
 
 export interface Temporada {
@@ -156,3 +157,107 @@ export interface Conquista {
 
 // Resultado de simular_pr / confirmar_equipe, por id de membro.
 export type EstadoPr = Record<string, { nick: string; antes: number; pr: number; div: number }>;
+
+// ------------------------------------------------------------ x1
+
+export type ModoX1 = 'build_fight' | 'box_fight' | 'realistic' | 'zone_wars';
+export type StatusDesafio = 'pendente' | 'aceito' | 'concluido' | 'wo' | 'cancelado';
+export type StatusTorneio = 'inscricoes' | 'andamento' | 'encerrado';
+
+export interface X1Config {
+  elo_inicial: number;
+  k_calibracao: number;
+  k_normal: number;
+  jogos_calibracao: number;
+  prazo_horas: number;
+  intervalo_dias: number;
+  max_abertos: number;
+  pr_vitoria: number;
+  pr_derrota: number;
+  minimo_temporada: number;
+}
+
+export interface X1Elo {
+  membro_id: string;
+  elo: number;
+  jogos: number;
+  vitorias: number;
+  derrotas: number;
+}
+
+export interface X1Desafio {
+  id: string;
+  desafiante: string;
+  desafiado: string;
+  status: StatusDesafio;
+  modo: ModoX1 | null;
+  criado_em: string;
+  prazo: string;
+  aceito_em: string | null;
+  fechado_em: string | null;
+}
+
+export interface X1Partida {
+  id: string;
+  ordem: number;
+  desafio_id: string | null;
+  torneio_jogo_id: string | null;
+  temporada_id: number | null;
+  vencedor: string;
+  perdedor: string;
+  placar_vencedor: number | null;
+  placar_perdedor: number | null;
+  modo: ModoX1 | null;
+  wo: boolean;
+  elo_vencedor_antes: number | null;
+  elo_perdedor_antes: number | null;
+  delta_vencedor: number | null;
+  delta_perdedor: number | null;
+  pr_vencedor: number;
+  pr_perdedor: number;
+  lancado_em: string;
+  estornado_em: string | null;
+  motivo_estorno: string | null;
+}
+
+export interface X1Torneio {
+  id: string;
+  nome: string;
+  modo: ModoX1;
+  primeiro_a: number;
+  inicio: string;
+  status: StatusTorneio;
+  campeao: string | null;
+  criado_em: string;
+}
+
+export interface X1TorneioJogador {
+  torneio_id: string;
+  membro_id: string;
+  semente: number | null;
+}
+
+export interface X1TorneioJogo {
+  id: string;
+  torneio_id: string;
+  rodada: number;
+  posicao: number;
+  jogador_a: string | null;
+  jogador_b: string | null;
+  vencedor: string | null;
+  bye: boolean;
+}
+
+export interface X1Campeao {
+  temporada_id: number;
+  nick: string;
+  // Só pra quem entrou.
+  elo?: number;
+  jogos?: number;
+  membro_id?: string | null;
+}
+
+export interface X1PosicaoPublica {
+  posicao: number;
+  nick: string;
+}

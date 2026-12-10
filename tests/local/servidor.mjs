@@ -257,6 +257,15 @@ function prefere(req, chave) {
   return m ? m[1] : null;
 }
 
+const tabelaPorFuncao = new Map();
+async function devolveTabela(nome) {
+  if (!tabelaPorFuncao.has(nome)) {
+    const r = await pool.query("select bool_or(proretset) as t from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace", [nome]);
+    tabelaPorFuncao.set(nome, Boolean(r.rows[0]?.t));
+  }
+  return tabelaPorFuncao.get(nome);
+}
+
 async function rest(req, res, url) {
   const partes = url.pathname.replace('/rest/v1/', '').split('/');
   const claims = claimsDe(req);
@@ -272,6 +281,11 @@ async function rest(req, res, url) {
       if (v !== null && typeof v === 'object' && !Array.isArray(v)) return JSON.stringify(v);
       return v;
     });
+    // Função que devolve uma tabela (returns table / setof) vira uma lista JSON, igual ao PostgREST.
+    if (await devolveTabela(partes[1])) {
+      const t = await comoUsuario(claims, (c) => c.query(`select coalesce(json_agg(t), '[]'::json) as r from public.${fn}(${args}) as t`, valores));
+      return responder(res, 200, t.rows[0].r);
+    }
     const r = await comoUsuario(claims, (c) => c.query(`select public.${fn}(${args}) as r`, valores));
     const tipo = r.fields[0]?.dataTypeID;
     const v = r.rows[0]?.r;

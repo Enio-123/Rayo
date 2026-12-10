@@ -5,6 +5,7 @@ import { ranking } from '../../lib/pr';
 import { useSessao } from '../../lib/sessao';
 import { LinhaMembro } from '../../ui/blocos';
 import { CaixaErro, Carregando, Vazio } from '../../ui/comum';
+import { AbasRanking } from '../../ui/x1';
 
 const LIMITE_PUBLICO = 10;
 
@@ -26,6 +27,7 @@ export function Ranking() {
           <p>O ranking da org, calculado pelas cups que a Rayo joga. Jogo bom sobe, jogo ruim desce.</p>
         </div>
       </div>
+      <AbasRanking />
 
       {erro && <CaixaErro mensagem={erro} tentar={() => void recarregar()} />}
 
@@ -121,7 +123,8 @@ export function Ranking() {
               </table>
               <p className="muted pequeno">
                 Você só cai de divisão quando fica mais de {config.margem_queda} pontos abaixo do limite dela. O PR nunca fica abaixo de 0.
-                Na temporada nova do Fortnite, todo mundo volta pra metade e o top 3 entra no hall da fama.
+                Na temporada nova do Fortnite, todo mundo volta pra metade e o top 3 entra no hall da fama. Os x1 entre membros também
+                mexem um pouco no PR (veja na aba X1).
               </p>
             </div>
           </section>

@@ -11,6 +11,8 @@ interface Item {
   texto: string;
   icone: ReactNode;
   fim?: boolean;
+  /** Outra rota que também acende este item (o x1 mora dentro do Ranking). */
+  tambem?: string;
 }
 
 export function Casca({ children, erroLogin }: { children: ReactNode; erroLogin: string | null }) {
@@ -24,14 +26,14 @@ export function Casca({ children, erroLogin }: { children: ReactNode; erroLogin:
   const publico: Item[] = [
     { para: '/', texto: 'Início', icone: <House size={22} />, fim: true },
     { para: '/lineups', texto: 'Line-ups', icone: <Users size={22} /> },
-    { para: '/ranking', texto: 'Ranking', icone: <Crown size={22} /> },
+    { para: '/ranking', texto: 'Ranking', icone: <Crown size={22} />, tambem: '/x1' },
     { para: '/conquistas', texto: 'Conquistas', icone: <Trophy size={22} /> },
   ];
   const membros: Item[] = [
     { para: '/', texto: 'Hoje', icone: <House size={22} />, fim: true },
     { para: '/agenda', texto: 'Agenda', icone: <CalendarDays size={22} /> },
     { para: '/cups', texto: 'Cups', icone: <Swords size={22} /> },
-    { para: '/ranking', texto: 'Ranking', icone: <Crown size={22} /> },
+    { para: '/ranking', texto: 'Ranking', icone: <Crown size={22} />, tambem: '/x1' },
   ];
 
   const inferior: Item[] = ativo
@@ -39,6 +41,9 @@ export function Casca({ children, erroLogin }: { children: ReactNode; erroLogin:
     : [...publico, sessao
         ? { para: '/perfil', texto: 'Perfil', icone: <User size={22} /> }
         : { para: '/entrar', texto: 'Entrar', icone: <User size={22} /> }];
+
+  const ativa = (i: Item) => ({ isActive }: { isActive: boolean }) =>
+    isActive || (i.tambem != null && local.pathname.startsWith(i.tambem)) ? 'ativo' : '';
 
   const superior: Item[] = ativo
     ? [...membros, { para: '/lineups', texto: 'Line-ups', icone: null }, { para: '/conquistas', texto: 'Conquistas', icone: null }]
@@ -54,7 +59,7 @@ export function Casca({ children, erroLogin }: { children: ReactNode; erroLogin:
           </NavLink>
           <nav className="nav-topo" aria-label="Principal">
             {superior.map((i) => (
-              <NavLink key={i.para + i.texto} to={i.para} end={i.fim} className={({ isActive }) => (isActive ? 'ativo' : '')}>
+              <NavLink key={i.para + i.texto} to={i.para} end={i.fim} className={ativa(i)}>
                 {i.texto}
               </NavLink>
             ))}
@@ -89,7 +94,7 @@ export function Casca({ children, erroLogin }: { children: ReactNode; erroLogin:
       </main>
       <nav className="nav-inferior" aria-label="Navegação">
         {inferior.map((i) => (
-          <NavLink key={i.para + i.texto} to={i.para} end={i.fim} className={({ isActive }) => (isActive ? 'ativo' : '')}>
+          <NavLink key={i.para + i.texto} to={i.para} end={i.fim} className={ativa(i)}>
             {i.icone}
             {i.texto}
           </NavLink>

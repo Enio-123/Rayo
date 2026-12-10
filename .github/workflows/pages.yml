@@ -51,6 +51,7 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/supabase-local.sql
       - run: for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f" || exit 1; done
       - run: psql -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/tests/rayo.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -o /dev/null -f supabase/tests/x1.sql
 
   publicar:
     if: github.ref == 'refs/heads/main'

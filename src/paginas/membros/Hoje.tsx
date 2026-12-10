@@ -13,6 +13,7 @@ import { LinhaEvento, SeloTipo } from '../../ui/blocos';
 import { CaixaErro, Carregando, Vazio } from '../../ui/comum';
 import { ControlePresenca, resumoPresenca } from '../../ui/presenca';
 import { CartaoInstalar, CartaoPr } from '../../ui/pr';
+import { AvisoDesafioX1, CartaoX1, useMeuX1 } from '../../ui/x1';
 
 const H3 = 3 * 3_600_000;
 
@@ -32,6 +33,7 @@ export function Hoje() {
     setPresencas(pres);
     return { eventos: meus, avisos: avisos.filter((a) => !a.lineup_id || a.lineup_id === minhaLineup) };
   }, [minhaLineup, janela]);
+  const x1 = useMeuX1(eu?.id);
 
   if (!eu) return null;
   const proximo = dados.dados?.eventos[0];
@@ -64,6 +66,8 @@ export function Hoje() {
           Coloque o seu nick no perfil pra aparecer certo no ranking e nas equipes.
         </Link>
       )}
+
+      {x1.dados && <AvisoDesafioX1 eu={eu} desafios={x1.dados.desafios} />}
 
       {dados.erro && <CaixaErro mensagem={dados.erro} tentar={() => void dados.recarregar()} />}
 
@@ -149,6 +153,7 @@ export function Hoje() {
 
         <div className="pagina">
           <CartaoPr membro={eu} />
+          {x1.dados && <CartaoX1 eu={eu} dados={x1.dados} />}
           <CartaoInstalar />
         </div>
       </div>

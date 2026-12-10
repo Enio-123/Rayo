@@ -65,7 +65,7 @@ export function aplicarPartidas(
   return { pr: p, divisao: d, deltas };
 }
 
-function roundHalfAway(x: number): number {
+export function roundHalfAway(x: number): number {
   // Igual ao round() do Postgres para numeric (meio arredonda para longe do zero).
   const r = Math.round(Math.abs(x) + 1e-9);
   return x < 0 ? -r : r;

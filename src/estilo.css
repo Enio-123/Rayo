@@ -1281,3 +1281,141 @@ dialog.folha::backdrop {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ------------------------------------------------------------ x1 */
+
+/* Abas PR Rayo | X1 (links com a cara do segmento). */
+.abas-ranking {
+  max-width: 360px;
+}
+
+.segmento a {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
+  color: var(--texto-2);
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+  display: grid;
+  place-items: center;
+}
+
+.segmento a[aria-current='page'] {
+  background: var(--texto);
+  color: var(--fundo);
+}
+
+/* Os 4 modos: 2 colunas no celular, 4 no computador. */
+.segmento-modos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .segmento-modos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.segmento-modos button {
+  padding: 0 6px;
+}
+
+.placar-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Chave do torneio: uma coluna por rodada, rola de lado no celular. */
+.chave {
+  display: grid;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.chave-rodada {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.chave-jogos {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 12px;
+}
+
+.chave-jogo {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-p);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.chave-jogo > .btn {
+  margin: 8px;
+}
+
+.chave-lado {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  min-height: 42px;
+}
+
+.chave-lado + .chave-lado {
+  border-top: 1px solid var(--borda);
+}
+
+.chave-semente {
+  font-family: var(--fonte-titulo);
+  font-size: 12px;
+  color: var(--texto-3);
+  text-align: center;
+}
+
+.chave-nome {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chave-placar {
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-2);
+}
+
+.chave-lado.venceu {
+  background: var(--vermelho-suave);
+}
+
+.chave-lado.venceu .chave-nome,
+.chave-lado.venceu .chave-placar {
+  color: var(--texto);
+}
+
+.chave-lado.perdeu .chave-nome,
+.chave-lado.perdeu .chave-placar {
+  color: var(--texto-3);
+}
+
+.chave-lado.vazio-lado .chave-nome {
+  color: var(--texto-3);
+  font-weight: 500;
+  font-size: 13px;
+  white-space: normal;
+}

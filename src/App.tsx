@@ -10,12 +10,14 @@ import { Inicio } from './paginas/publico/Inicio';
 import { Lineups } from './paginas/publico/Lineups';
 import { Ranking } from './paginas/publico/Ranking';
 import { Conquistas } from './paginas/publico/Conquistas';
+import { X1 } from './paginas/publico/X1';
 import { Entrar } from './paginas/membros/Entrar';
 import { Hoje } from './paginas/membros/Hoje';
 import { Agenda } from './paginas/membros/Agenda';
 import { Cups } from './paginas/membros/Cups';
 import { DiaDeCup } from './paginas/membros/DiaDeCup';
 import { Perfil } from './paginas/membros/Perfil';
+import { TorneioX1 } from './paginas/membros/TorneioX1';
 import { Painel } from './paginas/staff/Painel';
 
 /** Limpa o ?code= do retorno do Discord e mostra erro de login, se houver. */
@@ -80,11 +82,13 @@ function Rotas() {
         <Route path="/inicio" element={<Inicio />} />
         <Route path="/lineups" element={<Lineups />} />
         <Route path="/ranking" element={<Ranking />} />
+        <Route path="/x1" element={<X1 />} />
         <Route path="/conquistas" element={<Conquistas />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/agenda" element={<SoAtivos><Agenda /></SoAtivos>} />
         <Route path="/cups" element={<SoAtivos><Cups /></SoAtivos>} />
         <Route path="/cups/:id" element={<SoAtivos><DiaDeCup /></SoAtivos>} />
+        <Route path="/x1/torneio/:id" element={<SoAtivos><TorneioX1 /></SoAtivos>} />
         <Route path="/perfil" element={<SoComLogin><Perfil /></SoComLogin>} />
         <Route path="/staff" element={<SoStaff><Painel /></SoStaff>} />
         <Route path="*" element={<Vazio titulo="Página não encontrada" acao={<a className="btn btn-secundario" href="#/">Voltar ao início</a>} />} />
